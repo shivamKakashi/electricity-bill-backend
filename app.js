@@ -3,7 +3,10 @@ const multer = require("multer");
 const cors = require("cors");
 const { extractBillText } = require("./bill/extractText");
 const { extractBill, listProviders } = require("./bill/extractBill");
-const settlements = require("./settlements/routes");
+const auth = require("./auth/routes");
+const properties = require("./properties/routes");
+const bills = require("./bills/routes");
+const share = require("./share/routes");
 
 const app = express();
 const routes = express.Router();
@@ -12,10 +15,11 @@ app.use(
   cors({
     origin: [
       "http://localhost:3000",
+      "http://localhost:3001",
       "https://electricity-bill-splitter.netlify.app"
     ],
-    methods: ["GET", "POST"],
-    allowedHeaders: ["Content-Type"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 app.use(express.json());
@@ -26,13 +30,16 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
 });
 
-routes.use("/settlements", settlements);
+routes.use("/auth", auth.router);
+routes.use("/share", share.router);
+routes.use("/properties", auth.requireAuth, properties.router);
+routes.use("/properties/:propertyId/bills", auth.requireAuth, bills.router);
 
 routes.get("/providers", (req, res) => {
   res.json({ providers: listProviders() });
 });
 
-routes.post("/upload-bill", upload.single("file"), async (req, res) => {
+routes.post("/upload-bill", auth.requireAuth, upload.single("file"), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ success: false, message: "No file uploaded" });
   }
@@ -59,8 +66,6 @@ routes.post("/upload-bill", upload.single("file"), async (req, res) => {
   }
 });
 
-// On Netlify, requests arrive under the function's own path.
-app.use("/.netlify/functions/api", routes);
 app.use(routes);
 
 module.exports = app;

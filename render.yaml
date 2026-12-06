@@ -1,0 +1,27 @@
+# Render Blueprint: New > Blueprint in the Render dashboard, pick this repo.
+services:
+  - type: web
+    name: splitwatt-api
+    runtime: node
+    plan: free
+    # Closest Render region to the MongoDB Atlas cluster (AWS Mumbai).
+    region: singapore
+    branch: main
+    buildCommand: npm ci
+    startCommand: node index.js
+    healthCheckPath: /providers
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_SECRET
+        generateValue: true
+      # Copied from your local .env when Render asks for them.
+      - key: MONGODB_URI
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
