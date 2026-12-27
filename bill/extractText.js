@@ -52,7 +52,9 @@ const redact = (lines) => {
 };
 
 const extractBillText = async (buffer) => {
-  const pdf = await pdfParse(buffer);
+  // Copy the bytes: Node keeps small files in shared memory, and the parser can
+  // read from the wrong place in it once it has parsed a larger PDF.
+  const pdf = await pdfParse(new Uint8Array(buffer));
   const lines = toLines(pdf.text);
 
   return {
